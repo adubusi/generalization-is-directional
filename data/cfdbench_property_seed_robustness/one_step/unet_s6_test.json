@@ -1,0 +1,11 @@
+{
+  "checkpoint": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\results\\cfdbench\\full\\directional_prop\\checkpoints\\unet_s6.pt",
+  "data": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\data\\prepared\\cfdbench_cavity\\directional_prop\\test.npz",
+  "model": "unet",
+  "seed": 6,
+  "cases": 34,
+  "samples": 421,
+  "case_balanced_mean_relative_l2": 0.07573747426709708,
+  "case_balanced_mean_normalized_divergence": 0.9117830255452324,
+  "stable_case_fraction": 1.0
+}

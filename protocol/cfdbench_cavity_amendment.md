@@ -34,6 +34,30 @@ normalized divergence, finite-prediction fraction, and the horizon-10/horizon-1
 error-growth ratio. No rollout result is used to alter training, splits,
 hyperparameters, checkpoints, or one-step outcomes.
 
+## Property-shift U-Net seed-robustness amendment (2026-07-18)
+
+After observing the three-seed U-Net property-shift dispersion, we specified a
+post-hoc robustness extension before training any additional model. The frozen
+directional-property split, training tensors, optimizer, 120-epoch maximum,
+development-only checkpoint rule, architecture, and all evaluation metrics are
+unchanged. Five independent initialization and data-loader seeds (3, 4, 5, 6,
+and 7) are added, yielding eight U-Net property-shift runs in total.
+
+The original seeds 0--2 remain the matched three-seed comparison used for the
+pre-existing cross-model table. The eight-seed results are reported separately
+as a robustness audit using every seed-level error plus mean, SD, median, IQR,
+minimum, and maximum; no added seed is used to select a checkpoint or revise a
+split. Each additional checkpoint also receives the already specified rollout
+evaluation, but the matched three-seed rollout curves remain the main comparison.
+
+The abnormal-seed field diagnostic is deterministic rather than visually
+selected: within seed 0, select the test case with the largest case-mean
+relative L2 error and then the prepared frame with the largest relative L2
+error in that case. Report the target and prediction fields, absolute vector
+error, target and prediction norms, absolute RMSE, and relative L2 error. The
+same input/target pair is evaluated for all eight U-Net seeds. This diagnostic
+is explanatory and does not change any quantitative outcome.
+
 ## Purpose
 
 This amendment adds a complex public CFD task and two modern operator baselines

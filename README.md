@@ -15,11 +15,12 @@ training seeds.
 - 108 compute-matched four-system runs.
 - 72 directional-intervention runs.
 - 42 frozen wave support-width runs.
-- 51 public CFDBench checkpoints: 15 official-split and 36 directional runs.
-- 51/51 frozen CFDBench checkpoints evaluated for ten-step autoregressive
-  rollout, producing 510 seed--horizon records with finite metrics.
-- Seven publication figures, processed seed-level data, audit reports, and all
-  frozen protocol amendments are included.
+- 51 matched public CFDBench checkpoints: 15 official-split and 36 directional
+  runs, plus five post-hoc U-Net property robustness seeds (56 total).
+- 56/56 frozen CFDBench checkpoints evaluated for ten-step autoregressive
+  rollout; the matched 51-checkpoint matrix produces 510 seed--horizon records.
+- Seven main figures, one supplemental failure diagnostic, processed seed-level
+  data, audit reports, and all frozen protocol amendments are included.
 
 Raw CFDBench data and trained checkpoints are not stored in this repository.
 The official source URL and SHA-256 digest are recorded in
@@ -32,7 +33,7 @@ The official source URL and SHA-256 digest are recorded in
 - `code/tests/`: deterministic solver, dataset, metric, model, and split tests.
 - `code/configs/`, `code/protocol/`: self-contained frozen configurations.
 - `data/`: processed seed-level and aggregate results underlying the paper.
-- `figures/`: seven publication figures in PDF and PNG form.
+- `figures/`: seven main figures and one supplemental figure in PDF/PNG form.
 - `protocol/`, `notes/`: study records, amendments, and experiment summaries.
 - `main.tex`, `references.bib`: Patterns manuscript source and bibliography.
 
@@ -95,6 +96,14 @@ Evaluate the existing checkpoints autoregressively and aggregate Figure 7:
 ```powershell
 python scripts/run_cfdbench_rollout_matrix.py --device cuda --horizon 10
 python scripts/aggregate_cfdbench_rollout.py
+```
+
+Run the post-hoc U-Net property seed robustness audit and Figure S1:
+
+```powershell
+python scripts/run_cfdbench_property_seed_extension.py --device cuda
+python scripts/run_cfdbench_property_seed_rollout.py --device cuda --horizon 10
+python scripts/analyze_cfdbench_property_unet_robustness.py
 ```
 
 The rollout uses the same horizon-10-eligible start cohort at H1--H10. Complete

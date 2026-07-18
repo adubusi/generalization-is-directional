@@ -1,0 +1,49 @@
+{
+  "amendment": "post-hoc U-Net property-shift seed robustness",
+  "added_seeds": [
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "completed": [
+    {
+      "protocol": "directional_prop",
+      "model": "unet",
+      "seed": 3
+    },
+    {
+      "protocol": "directional_prop",
+      "model": "unet",
+      "seed": 4
+    },
+    {
+      "protocol": "directional_prop",
+      "model": "unet",
+      "seed": 5
+    },
+    {
+      "protocol": "directional_prop",
+      "model": "unet",
+      "seed": 6
+    },
+    {
+      "protocol": "directional_prop",
+      "model": "unet",
+      "seed": 7
+    }
+  ],
+  "count": 5,
+  "elapsed_seconds": 933.9121613502502,
+  "unchanged_optimization": {
+    "epochs": 120,
+    "min_epochs": 40,
+    "patience": 25,
+    "batch_size": 4,
+    "learning_rate": 0.001,
+    "width": 16,
+    "modes": 12,
+    "selection_metric": "development mean relative L2"
+  }
+}

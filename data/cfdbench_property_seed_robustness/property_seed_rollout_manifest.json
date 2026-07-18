@@ -1,0 +1,33 @@
+{
+  "added_seeds": [
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "horizon": 10,
+  "completed": [
+    {
+      "seed": 3,
+      "summary": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\results\\cfdbench\\rollout\\directional_prop\\unet_s3.json"
+    },
+    {
+      "seed": 4,
+      "summary": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\results\\cfdbench\\rollout\\directional_prop\\unet_s4.json"
+    },
+    {
+      "seed": 5,
+      "summary": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\results\\cfdbench\\rollout\\directional_prop\\unet_s5.json"
+    },
+    {
+      "seed": 6,
+      "summary": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\results\\cfdbench\\rollout\\directional_prop\\unet_s6.json"
+    },
+    {
+      "seed": 7,
+      "summary": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\results\\cfdbench\\rollout\\directional_prop\\unet_s7.json"
+    }
+  ],
+  "elapsed_seconds": 32.01879405975342
+}
