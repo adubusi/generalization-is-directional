@@ -1,0 +1,114 @@
+{
+  "checkpoint": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\results\\cfdbench\\full\\directional_bc\\checkpoints\\ffno_s0.pt",
+  "data": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\data\\prepared\\cfdbench_cavity\\directional_bc\\test.npz",
+  "raw_root": "C:\\Users\\m1509\\Documents\\New project\\generalization-phase-diagram\\data\\public\\cfdbench\\cavity",
+  "model": "ffno",
+  "seed": 0,
+  "max_horizon": 10,
+  "delta_time_seconds": 0.1,
+  "common_start_cohort": true,
+  "total_test_cases": 20,
+  "eligible_cases": 17,
+  "eligible_case_fraction": 0.85,
+  "total_prepared_test_starts": 355,
+  "eligible_common_starts": 222,
+  "eligible_start_fraction": 0.6253521126760564,
+  "excluded_short_cases": [
+    "bc/case0000",
+    "bc/case0001",
+    "bc/case0002"
+  ],
+  "horizons": [
+    {
+      "horizon": 1,
+      "time_seconds": 0.1,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.05650042391875211,
+      "case_balanced_mean_normalized_divergence": 0.9231977427706999,
+      "stable_case_fraction": 1.0
+    },
+    {
+      "horizon": 2,
+      "time_seconds": 0.2,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.07391379357260816,
+      "case_balanced_mean_normalized_divergence": 0.9208557149943184,
+      "stable_case_fraction": 1.0
+    },
+    {
+      "horizon": 3,
+      "time_seconds": 0.30000000000000004,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.07761242109186509,
+      "case_balanced_mean_normalized_divergence": 0.9188465966897852,
+      "stable_case_fraction": 1.0
+    },
+    {
+      "horizon": 4,
+      "time_seconds": 0.4,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.07991576413897906,
+      "case_balanced_mean_normalized_divergence": 0.9171431485344382,
+      "stable_case_fraction": 1.0
+    },
+    {
+      "horizon": 5,
+      "time_seconds": 0.5,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.08310413185287924,
+      "case_balanced_mean_normalized_divergence": 0.9157422675805933,
+      "stable_case_fraction": 1.0
+    },
+    {
+      "horizon": 6,
+      "time_seconds": 0.6000000000000001,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.08838177472352982,
+      "case_balanced_mean_normalized_divergence": 0.9147123659358305,
+      "stable_case_fraction": 1.0
+    },
+    {
+      "horizon": 7,
+      "time_seconds": 0.7000000000000001,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.09699494304025874,
+      "case_balanced_mean_normalized_divergence": 0.9141807801583234,
+      "stable_case_fraction": 1.0
+    },
+    {
+      "horizon": 8,
+      "time_seconds": 0.8,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.10384285975905026,
+      "case_balanced_mean_normalized_divergence": 0.9143631598528694,
+      "stable_case_fraction": 1.0
+    },
+    {
+      "horizon": 9,
+      "time_seconds": 0.9,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.11405365388183032,
+      "case_balanced_mean_normalized_divergence": 0.9156332015991211,
+      "stable_case_fraction": 1.0
+    },
+    {
+      "horizon": 10,
+      "time_seconds": 1.0,
+      "cases": 17,
+      "starts": 222,
+      "case_balanced_mean_relative_l2": 0.12977646729525397,
+      "case_balanced_mean_normalized_divergence": 0.9186432607033673,
+      "stable_case_fraction": 1.0
+    }
+  ],
+  "horizon_10_over_1_error": 2.296911390998998
+}

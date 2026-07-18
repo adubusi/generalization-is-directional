@@ -1,0 +1,10 @@
+{
+  "unet": {
+    "points": 1800,
+    "pearson_log_phase_distance_vs_log_error": 0.1731305802119173
+  },
+  "fno": {
+    "points": 1800,
+    "pearson_log_phase_distance_vs_log_error": 0.26712630104227286
+  }
+}

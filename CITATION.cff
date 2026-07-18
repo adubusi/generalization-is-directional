@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this code or processed data, please cite the accompanying manuscript."
+title: "Generalization is directional: Support coverage and representation govern neural-operator extrapolation"
+type: software
+version: 1.0.0
+date-released: 2026-07-18
+url: "https://github.com/adubusi/generalization-is-directional"
+repository-code: "https://github.com/adubusi/generalization-is-directional"
+authors:
+  - family-names: Liu
+    given-names: Deli
+  - family-names: Zhou
+    given-names: Xiaoping
+  - family-names: Li
+    given-names: Yu
+preferred-citation:
+  type: article
+  title: "Generalization is directional: Support coverage and representation govern neural-operator extrapolation"
+  year: 2026
+  authors:
+    - family-names: Liu
+      given-names: Deli
+    - family-names: Zhou
+      given-names: Xiaoping
+    - family-names: Li
+      given-names: Yu

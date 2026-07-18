@@ -1,0 +1,351 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[a4paper,total={7in,10in}]{geometry}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{graphicx}
+\usepackage{helvet}
+\usepackage{authblk}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage[super,comma,sort&compress]{natbib}
+\bibliographystyle{numbered}
+\usepackage[right]{lineno}
+\linenumbers
+\emergencystretch=2em
+
+\makeatletter
+\renewcommand{\maketitle}{\bgroup\setlength{\parindent}{0pt}
+\begin{flushleft}\textbf{\@title}\par\medskip\@author\end{flushleft}\egroup}
+\makeatother
+
+\title{Generalization is directional: Support coverage and representation govern neural-operator extrapolation}
+\date{}
+
+\author[1]{Deli Liu}
+\author[1,*]{Xiaoping Zhou}
+\author[1]{Yu Li}
+\affil[1]{Beijing University of Civil Engineering and Architecture, 100044 Beijing, China}
+\affil[*]{Correspondence: zhouxiaoping@bucea.edu.cn; Lead contact}
+
+\begin{document}
+\maketitle
+
+\section*{SUMMARY}
+Neural operators are often compared by a single out-of-distribution score, although deployment shifts can alter physical parameters, inputs, geometry, resolution, or prediction horizon. We map these shifts separately across four controlled PDE systems, then test the resulting picture on public cavity-flow data with U-Net, DeepONet, Fourier neural operator (FNO), factorized FNO (F-FNO), and multigrid neural operator (MgNO) baselines. Architecture rankings repeatedly reverse: FNO is nearly invariant to wave-grid refinement yet its error increases 84.7-fold under a wave-speed shift; on public CFD, U-Net leads the official, boundary, and geometry one-step averages but undergoes severe seed-dependent failure under a property/Reynolds shift, where MgNO leads. Frozen-checkpoint rollouts reveal additional horizon-dependent reversals: FNO overtakes U-Net under the boundary shift by ten steps, whereas U-Net remains best under geometry shift. Controlled interventions show why. Covering the missing physical coordinate improves extrapolation, whereas increasing the number of in-support conditions from 4 to 16 at fixed sample count does not systematically move the frontier. Widening frequency support reduces FNO error 4.23-fold at the far spectral endpoint but leaves U-Net unchanged. Generalization is therefore a directional property of the physical shift, training support, usable representation, and prediction horizon, not a scalar property of an architecture.
+
+\section*{THE BIGGER PICTURE}
+Scientific machine-learning models are increasingly asked to predict beyond the simulations used for training. A model that succeeds on a finer grid may nevertheless fail when a coefficient changes or when an input contains unseen frequencies. Treating these cases as one generic ``out-of-distribution'' problem hides the conditions under which a learned operator can be trusted. We introduce generalization regime maps that preserve the direction of the shift. Across controlled PDEs and a public CFD benchmark, these maps reveal that broadening the relevant support can move the failure frontier, but only when the architecture can use the added information. The practical implication is direct: simulation campaigns should be designed around the physical coordinates and modes expected at deployment, and validation should report separate frontiers for parameter, input, geometry, and resolution changes.
+
+\section*{KEYWORDS}
+neural operators, operator learning, out-of-distribution generalization, support coverage, Fourier neural operator, partial differential equations, scientific machine learning, spectral bias
+
+\section*{INTRODUCTION}
+Neural operators learn maps between function spaces and offer a route to amortizing repeated solutions of partial differential equations (PDEs). DeepONet and the Fourier neural operator (FNO) established two influential constructions, using branch--trunk factorization and learned spectral kernels, respectively.\cite{lu2021deeponet,li2021fno} The broader operator-learning framework includes graph kernels, multiwavelet bases, learned coordinate deformations, U-shaped multiscale models, factorized spectral layers, and attention-based operators.\cite{kovachki2023neuraloperator,li2020graph,gupta2021multiwavelet,li2023geofno,rahman2023uno,wen2022ufno,tran2023factorized,cao2021transformer,hao2023gnot} Mesh-based message passing provides a complementary route for irregular discretizations.\cite{pfaff2021meshgraph,brandstetter2022message}
+
+Recent work has expanded both operator architectures and their training scale. Local integral and differential kernels combine resolution-aware operator learning with spatial locality, MgNO parameterizes linear maps through learnable multigrid cycles, and latent or transformer operators target larger and more heterogeneous simulations.\cite{liuschiaffini2024localized,he2024mgno,wang2024latent,alkin2024upt,hao2024dpot} These advances improve approximation, efficiency, or transfer, but they do not make generalization a single architecture-level attribute. In particular, uncertainty estimates can deteriorate under even moderate PDE distribution shift, and nominal discretization invariance does not prevent cross-resolution mismatch errors.\cite{mouli2024ood,gao2025discretization} Public CFD benchmarks likewise expose substantial errors on unseen boundary conditions, properties, and geometries.\cite{luo2023cfdbench}
+
+Formally, for a PDE coefficient or input field $a\in\mathcal{A}$ and solution field $u\in\mathcal{U}$, operator learning approximates
+\begin{equation}
+\mathcal{G}^{\dagger}:\mathcal{A}\rightarrow\mathcal{U},\qquad
+u=\mathcal{G}^{\dagger}(a),\qquad
+\widehat{u}=\mathcal{G}_{\theta}(a).
+\end{equation}
+For training pairs $\{(a_i,u_i)\}_{i=1}^{N}$, our models minimize the mean squared relative field error,
+\begin{equation}
+\widehat{\theta}=\arg\min_{\theta}\frac{1}{N}\sum_{i=1}^{N}
+\frac{\|\mathcal{G}_{\theta}(a_i)-u_i\|_2^2}{\|u_i\|_2^2+\varepsilon}.
+\end{equation}
+
+Physics-informed neural networks and neural operators incorporate governing equations into optimization, but benchmark studies also document optimization and comparison failures that can obscure genuine generalization.\cite{raissi2019pinn,karniadakis2021physics,li2022pino,krishnapriyan2021failure,lu2022comparison} Broad PDE benchmark suites have consequently become important for controlled evaluation.\cite{takamoto2022pdebench} These advances make extrapolation a central practical question: a surrogate trained on a finite collection of simulations will eventually encounter coefficients, forcings, geometries, spectra, or discretizations not represented in its training data.
+
+Most evaluations compress this question into one aggregate score. That compression is problematic because different shifts probe different mathematical structures. Resolution transfer tests discretization handling; parameter extrapolation changes the solution operator itself; geometry shifts alter the domain; and new input frequencies request responses in unobserved modal coordinates. More generally, distribution-shift benchmarks show that predictive performance and uncertainty can change substantially outside training support, while shortcut learning and spectral bias make the failure direction architecture dependent.\cite{ovadia2019uncertainty,koh2021wilds,geirhos2020shortcut,rahaman2019spectral} An architecture can therefore be robust along one direction and brittle along another. A low interpolation error, or even successful transfer on a finer grid, cannot establish general extrapolation capacity.
+
+We test the hypothesis that neural-operator generalization is directional. We define a support-aware protocol in which every test set names one varied coordinate, records the closed training support, excludes the test condition from that support, and holds the remaining data-generating mechanism fixed. Standardized support distance is used only within an axis; it is not assumed to be a universal physical metric. We first construct generalization regime maps over four PDE systems and three shift axes per system. We then intervene on the training distribution to distinguish three candidate explanations: the number of distinct conditions, coverage of the missing coordinate, and the architecture's ability to represent that coordinate.
+
+The results support a layered account. Architecture rankings reverse across systems and axes. Training on the aligned physical coordinate strongly improves wave-speed and Poisson-reaction extrapolation, but increasing the number of points inside a fixed interval does not systematically improve far-out-of-support performance. For the wave equation, the exact modal transfer function exposes separate phase-response and frequency-support failures. A frozen support-width experiment closes the causal loop: wider physical support benefits both tested architectures, while wider frequency support benefits FNO but not U-Net. Finally, a 51-run public cavity-flow benchmark reproduces directional degradation with two modern operator baselines and shows further ranking reversals. The resulting object is not a universal phase transition but a directional generalization frontier jointly governed by the system, shift, support, and representation.
+
+\section*{RESULTS}
+
+\subsection*{Generalization frontiers depend on the physical system and shift axis}
+We evaluated four systems: periodic one-dimensional viscous Burgers flow, two-dimensional variable-coefficient Darcy flow, two-dimensional reaction--Poisson flow around a rotated elliptical obstacle, and the periodic one-dimensional wave equation. For each system, training contained 96 examples distributed across $M\in\{4,8,16\}$ distinct physical conditions. Three independently generated training seeds were used, and evaluation moved along five standardized support distances $\delta\in\{0,0.25,0.5,1,2\}$. The three system-specific axes represented a physical parameter, an initial/boundary condition or geometry, and spatial resolution. Continuous relative $L_2$ error was the primary outcome; physics residual and numerical stability were audited separately.
+
+The four-system maps show repeated ranking reversals (Figure 1). At $M=8$, FNO transferred almost exactly across wave resolution: relative $L_2$ error changed from 0.0269 in distribution to 0.0270 at $\delta=2$ (1.003-fold). The same trained architecture failed under a wave-speed shift, increasing from 0.0269 to 2.2243 (84.67-fold), and under an initial-spectrum shift, increasing to 0.6991 (26.25-fold). U-Net was less accurate in distribution on this system but degraded by smaller ratios of 13.92 and 4.99 on the two respective axes. Burgers showed an analogous contrast: FNO's resolution ratio was 0.994, whereas its initial-condition ratio was 24.07.
+
+The two-dimensional systems produced different orderings. For reaction--Poisson, FNO's $\delta=2$ ratios were 1.80 for reaction, 1.60 for geometry, and 1.75 for resolution, while U-Net's ratios were 5.22, 1.38, and 8.93. In Darcy flow, both models degraded sharply under permeability variation, but FNO was more robust to boundary shifts and resolution changes than U-Net. These comparisons demonstrate that neither interpolation accuracy nor an architecture label determines an extrapolation frontier. The relevant unit is an architecture--system--axis combination.
+
+All 810 seed-level evaluations in the Poisson and wave expansion were numerically stable. DeepONet was included prospectively but underfit interpolation under the matched training profile. Its flatter relative curves are therefore not evidence of better absolute generalization, and we retain it in the supplemental results rather than the main comparisons.
+
+\subsection*{Covering the missing coordinate improves aligned extrapolation}
+We next changed the training distribution while holding the total sample count fixed at 96. Wave training varied either speed or spectral decay, with the other coordinate fixed at the midpoint of its support. Reaction--Poisson training similarly varied either reaction coefficient or obstacle aspect ratio. Each family used the same $M$ values, models, and three-seed design, and every evaluation set varied only its named axis.
+
+Alignment produced large gains for parameter extrapolation (Figure 2). At $M=8$ and $\delta=2$, wave-speed-directed training reduced U-Net error from 3.7361 under spectrum-directed training to 1.6524, and reduced FNO error from 3.7145 to 1.5549. Reaction-directed Poisson training reduced U-Net reaction-shift error from 2.589 under geometry-directed training to 0.380, and reduced FNO error from 0.219 to 0.113. Thus, samples allocated to the coordinate that changes at deployment can move the directional frontier even when the total number of simulations is unchanged.
+
+Alignment at the level of a semantic axis was not sufficient in every case. Spectrum-directed wave training varied spectral decay while retaining maximum mode 6. The initial-condition evaluation introduced modes beyond this cutoff. Consequently, spectrum-directed training did not materially repair the far spectral shift: at $M=8$, U-Net errors were 0.827 for spectrum-directed and 0.809 for speed-directed training, while FNO errors were 0.729 and 0.740. Geometry-directed Poisson training gave only modest improvements on the tested aspect-ratio shift. These controls refine the coverage hypothesis: training must cover the missing coordinate or modes, rather than merely vary a quantity with the same broad label.
+
+\subsection*{Wave extrapolation contains separable phase and spectral failures}
+The periodic wave equation permits a direct mechanism probe. Writing the initial displacement and its exact evolution as
+\begin{align}
+u_0(x) &= \sum_{k=1}^{K}\left(A_k\cos kx+B_k\sin kx\right),\\
+u(x,T;c) &= \sum_{k=1}^{K}\left(A_k\cos kx+B_k\sin kx\right)\cos(ckT),
+\end{align}
+the exact gain of Fourier mode $k$ at time $T$ is
+\begin{equation}
+G(k,c,T)=\cos(c k T),
+\end{equation}
+where $c$ is wave speed. For the normalized Fourier basis function $\phi_k$, we estimated the learned gain by projection,
+\begin{equation}
+\widehat{G}_{\theta}(k,c)=
+\frac{\langle\mathcal{G}_{\theta}(u_0,c),\phi_k\rangle}
+{\langle u_0,\phi_k\rangle+\varepsilon}.
+\end{equation}
+We measured this learned modal gain and error over 9,504 model--speed--mode probe points (Figure 3). Both architectures ceased to track the oscillatory response reliably outside the phase range represented during training. A second boundary appeared beyond training mode 6, where the model had received no direct modal support.
+
+If all failures were controlled by phase distance alone, the probe errors would collapse under
+\begin{equation}
+\zeta(k,c)=kT\,\mathrm{dist}\!\left(c,\mathcal{C}_{\mathrm{train}}\right).
+\end{equation}
+They did not. The pooled correlation between $\log$ error and this coordinate was only 0.173 for U-Net and 0.267 for FNO. Modal training weight and frequency support remained necessary to explain the response. The mechanism therefore agrees with the regime maps while rejecting a universal one-dimensional collapse.
+
+\subsection*{In-support condition count does not reliably move the frontier}
+The original protocol predicted that, at fixed total sample count, increasing physical-condition diversity would improve extrapolation. The directional experiments directly tested this claim by changing $M$ from 4 to 16 while reducing repeats per condition from 24 to 6. We retained the null result: maximum-shift error did not decrease systematically (Figure 4). For example, FNO errors for the wave-speed-aligned parameter test were 1.631, 1.555, and 1.569 at $M=4,8,16$. Spectrum-shift errors were similarly flat across $M$.
+
+This result distinguishes point density from support width. Adding points within the same closed interval can refine interpolation without exposing a model to the physical response outside that interval. Under a fixed simulation budget, the operative design variable in these experiments was where the support ended, not how many nominal conditions occupied its interior.
+
+\subsection*{Support widening helps only when the representation can use it}
+We performed a final intervention specified before training. At fixed $N=96$, $M=8$, model capacity, and optimization budget, wave-speed support was set to narrow $[0.9,1.1]$, baseline $[0.8,1.2]$, or wide $[0.6,1.4]$. In a separate arm, the maximum training mode was increased from 6 to 9, 12, or 18. The evaluation grid extended to speeds 0.4 and 2.0 and to test mode 24.
+
+Wider speed support improved both architectures at the far endpoints (Figure 5). At $c=0.4$, moving from narrow to wide support reduced U-Net error from 0.553 to 0.319 (1.74-fold) and FNO error from 0.643 to 0.301 (2.14-fold). At $c=2.0$, the corresponding reductions were 2.990 to 2.135 and 2.846 to 1.827. Baseline and wide supports were not strictly ordered at every endpoint, so support widening shifts the empirical frontier rather than guaranteeing monotone improvement at each test condition.
+
+Frequency support revealed an architecture interaction. At test cutoff $K_{\mathrm{test}}=24$, increasing FNO training support from $K_{\mathrm{train}}=6$ to 18 reduced error from 0.0653 to 0.0154, a 4.23-fold improvement. U-Net remained between 0.273 and 0.278 across all four training cutoffs. Coverage is therefore necessary but not sufficient: additional support moves the frontier only when the learned representation can retain and exploit the added coordinate.
+
+\subsection*{Directional frontiers persist on a public CFD benchmark}
+We next evaluated one-step velocity prediction on the public CFDBench lid-driven cavity-flow data,\cite{luo2023cfdbench} which span boundary conditions, fluid properties, and rectangular geometries. The official case split used five baselines and three seeds. U-Net achieved the lowest case-balanced relative $L_2$ error ($0.0481\pm0.0030$), followed by F-FNO ($0.0540\pm0.0054$), FNO ($0.0622\pm0.0038$), MgNO ($0.0817\pm0.0268$), and DeepONet ($0.4570\pm0.0709$; Table~\ref{tab:cfdbench}). Thus, a modern architecture label alone did not determine performance even before directional extrapolation.
+
+We then defined training support separately along lid speed, log Reynolds number, and geometry aspect ratio and evaluated only cases at or outside the corresponding support boundary (Figure~6). Error increased with normalized distance for every tested architecture. Spearman correlations between case-level distance and error were 0.75--0.85 for the boundary shift, 0.84--0.98 for the property shift, and 0.45--0.85 for the geometry shift. From the nearest to farthest distance bin, property-shift error increased 1,243.52-fold for U-Net, 8.01-fold for FNO, 5.61-fold for F-FNO, and 8.84-fold for MgNO. U-Net achieved the lowest average error for boundary ($0.0451\pm0.0043$) and geometry ($0.0646\pm0.0084$), but its property-shift error was $13.9776\pm23.6481$, compared with the best value of $0.1182\pm0.0239$ from MgNO. This high variance reflects a genuine directional failure rather than non-finite output: the three U-Net property-shift test errors were 41.2828, 0.0936, and 0.5565 despite development errors of 0.0275, 0.0322, and 0.0217. All 51 trained models produced finite predictions for every evaluated case.
+
+\begin{table}[t]
+\centering
+\caption{Case-balanced relative $L_2$ error on public CFDBench cavity flow. Values are mean $\pm$ SD over three training seeds. U-Net directional runs were added under the documented baseline-completion amendment; all splits, hyperparameters, and outcomes were unchanged.}
+\label{tab:cfdbench}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & Official split & Boundary shift & Property shift & Geometry shift \\
+\midrule
+U-Net & $\mathbf{0.0481\pm0.0030}$ & $\mathbf{0.0451\pm0.0043}$ & $13.9776\pm23.6481$ & $\mathbf{0.0646\pm0.0084}$ \\
+DeepONet & $0.4570\pm0.0709$ & -- & -- & -- \\
+FNO & $0.0622\pm0.0038$ & $0.0575\pm0.0040$ & $0.1380\pm0.0215$ & $0.1871\pm0.0057$ \\
+F-FNO & $0.0540\pm0.0054$ & $0.05080\pm0.00002$ & $0.1526\pm0.0209$ & $0.0729\pm0.0033$ \\
+MgNO & $0.0817\pm0.0268$ & $0.0531\pm0.0017$ & $\mathbf{0.1182\pm0.0239}$ & $0.0735\pm0.0072$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Directional rankings can change across rollout horizon}
+One-step accuracy does not determine long-horizon behavior, so we evaluated every frozen public-task checkpoint autoregressively for ten 0.1-s steps without retraining or new checkpoint selection (Figure~7). To compare horizons on identical observations, H1--H10 used a common cohort containing only prepared test starts with ten consecutive pre-steady-state targets. This retained 10/16 official cases (162/249 prepared starts), 17/20 boundary cases (222/355 starts), 17/34 property cases (261/421 starts), and 9/9 geometry cases (163/207 starts). All 51 checkpoints produced finite predictions through H10.
+
+The official split retained U-Net as the best model at H10 ($0.1149\pm0.0102$), followed by F-FNO ($0.1709\pm0.0368$), FNO ($0.2100\pm0.0628$), DeepONet ($0.4728\pm0.0154$), and MgNO ($0.7947\pm0.8007$). DeepONet's nearly flat curve reflects its large H1 error rather than successful error control. Under boundary shift, the common cohort began with U-Net slightly ahead of FNO at H1 ($0.0436\pm0.0016$ versus $0.0473\pm0.0027$), but FNO overtook it by H10 ($0.0582\pm0.0073$ versus $0.0770\pm0.0067$). Under geometry shift, U-Net remained best at H10 ($0.3100\pm0.0137$), ahead of MgNO ($0.4213\pm0.0072$), F-FNO ($0.4416\pm0.0240$), and FNO ($0.7406\pm0.0193$).
+
+The property-shift cohort showed the strongest amplification and the most important coverage caveat. U-Net increased from $0.0879\pm0.0056$ at H1 to $0.6355\pm0.3878$ at H10, a seed-wise mean growth of $7.08\pm3.86$; FNO had the lowest H10 error ($0.3694\pm0.0720$), followed by MgNO ($0.4100\pm0.0674$). However, the rollout-eligible half of the property cases excludes the short transients that drove the full one-step U-Net failure: its cohort H1 error of 0.0879 is not comparable to its full-test one-step error of 13.9776. The rollout therefore shows compounding error on the eligible trajectories, not recovery from the previously observed property failure. Together, these results add prediction horizon to the axes along which model rankings must be reported.
+
+\section*{DISCUSSION}
+Our experiments replace the idea of a scalar generalization capacity with a directional frontier. Across four PDEs, the same architecture can be almost invariant to one shift and fail catastrophically along another. The sharpest example is FNO on the wave equation, where grid refinement leaves error unchanged but a speed shift increases error more than 80-fold. This contrast is not visible in interpolation rankings or in an aggregate out-of-distribution score.
+
+The interventions identify two distinct training-design variables. Support point count controls how densely an already chosen region is sampled; support coverage controls which physical responses or modes are observed at all. Increasing the first from 4 to 16 did not consistently improve far extrapolation under a fixed budget. Widening the second did. However, the frequency intervention shows that coverage is useful only through a compatible representation: FNO converted added modes into lower spectral error, whereas the tested U-Net did not. The conclusion is thus stronger than ``more diverse data help'' and more qualified than ``spectral models extrapolate'': useful generalization requires alignment among deployment direction, training support, and representation.
+
+The wave mechanism provides a physical explanation for this interaction. Changing wave speed rotates each Fourier mode according to $\cos(ckT)$, while adding input frequencies activates coordinates absent from training. Phase-response error and spectral-support error can coexist, and neither is summarized by support distance alone. This explains why varying spectral decay without adding new modes failed, despite being nominally aligned with the initial-condition axis.
+
+For scientific model evaluation, regime maps offer a practical reporting unit. Every map should state the varied coordinate, the fixed mechanism, the training interval or set, and the physical meaning of distance. Accuracy, governing-equation consistency, and stability should remain separate outcomes. For simulation design, the results favor allocating samples to widen deployment-relevant coordinates before adding redundant interior conditions, while checking that the architecture can represent the newly covered structure.
+
+The public cavity-flow experiment shows that this reporting unit survives a change from controlled generators to a heterogeneous external dataset. It also guards against replacing one scalar ranking with another: U-Net led the official, boundary, and geometry one-step averages, yet failed most severely and variably under the property shift, where MgNO led. Rollout adds a temporal qualification: FNO overtook U-Net under boundary shift, while U-Net retained the geometry lead. The practically relevant question is consequently not which operator wins a benchmark in aggregate, but which operator retains accuracy along the deployment direction and horizon of interest.
+
+\subsection*{Limitations of the study}
+The causal interventions use controlled synthetic PDE solvers and compact reference implementations; the public CFD extension is more heterogeneous but remains two-dimensional cavity flow, and the rollout spans only ten steps (1.0 s) rather than production-scale multiphysics horizons. Requiring a common ten-step pre-steady-state cohort retains 62.5\%, 85\%, 50\%, and 100\% of official, boundary, property, and geometry test cases, respectively; rollout estimates therefore characterize eligible transients and are not substitutes for the complete one-step results. Three training seeds quantify repeatability but do not support fine-grained distributional claims; the U-Net property result in particular demonstrates substantial seed sensitivity and should be interpreted as a reliability failure, not a precise population estimate. The U-Net directional runs were added after inspection of the original 42-run public matrix to close the cross-protocol comparison; the amendment was recorded before those nine results and changed no split, hyperparameter, or outcome. The frozen-checkpoint rollout analysis was likewise added after the one-step matrix and changed no training, split, or checkpoint. The standardized distance $\delta$ is defined within each axis and cannot be compared as a universal physical distance across systems. Darcy uses interpolation-selected practical-best profiles, whereas Burgers, Poisson, and wave use the common 100-epoch profile; within-system curves remain interpretable, but absolute errors are not a compute-matched cross-system benchmark. DeepONet underfit interpolation under the matched budget, limiting conclusions about that family. Finally, the support interventions establish causality for the tested wave coordinates and architectures, not for every operator-learning method or PDE.
+
+\section*{METHODS}
+
+\subsection*{Support-aware study design}
+The protocol was frozen before the corresponding training runs. Every out-of-support evaluation named one varied axis, held the remaining generator fixed, recorded the closed training support, and used test conditions excluded from that support. Training fixed the total sample budget through
+\begin{equation}
+N=M R=96,
+\end{equation}
+where $M\in\{4,8,16\}$ is the number of distinct conditions and $R=N/M\in\{24,12,6\}$ is the number of repeats per condition. Seeds 0, 1, and 2 generated independent training sets. The primary grid used $\delta\in\{0,0.25,0.5,1,2\}$ and 12 evaluation examples per point. The controlled program comprised 108 four-system compute-matched runs, 72 directional-intervention runs, and 42 support-width runs; the amended public CFD extension added 51 independently trained models.
+
+For a scalar condition $q$ and linear training support $[a,b]$, the standardized out-of-support distance was
+\begin{equation}
+\delta_{\mathrm{lin}}(q;[a,b])=
+\begin{cases}
+(a-q)/(b-a), & q<a,\\
+0, & a\leq q\leq b,\\
+(q-b)/(b-a), & q>b.
+\end{cases}
+\end{equation}
+Burgers viscosity used $\delta_{\log}(\nu;[a,b])=\delta_{\mathrm{lin}}(\log\nu;[\log a,\log b])$. For test and training resolutions $n_{\mathrm{test}}$ and $n_{\mathrm{train}}$, respectively,
+\begin{equation}
+\delta_{\mathrm{res}}=
+\left|\log_2\!\left(\frac{n_{\mathrm{test}}}{n_{\mathrm{train}}}\right)\right|.
+\end{equation}
+Distances provide coordinates within an axis; no cross-axis metric equivalence was assumed.
+
+\subsection*{Physical systems and training supports}
+Burgers data solved $u_t+uu_x=\nu u_{xx}$ on $[0,2\pi)$ to $T=0.5$ with a de-aliased pseudo-spectral fourth-order Runge--Kutta solver. Training resolution was 64, viscosity support was $[0.03,0.07]$, and initial conditions contained modes up to 6 with spectral decay in $[1.5,2.5]$.
+
+Darcy data solved $-\nabla\cdot(\kappa\nabla p)=1$ on the unit square using a finite-volume discretization with harmonic face permeability. Training resolution was 24, log-permeability standard deviation was in $[0.3,0.7]$, and boundary amplitude was in $[-0.1,0.1]$.
+
+Reaction--Poisson data solved $-\Delta u+\lambda u=f$ on a unit square containing a rotated elliptical zero-Dirichlet obstacle. Training resolution was 32, reaction support was $[0.5,2.0]$, obstacle aspect ratio was in $[0.75,1.25]$, and area-equivalent radius was in $[0.12,0.18]$.
+
+Wave data solved $u_{tt}=c^2u_{xx}$ periodically on $[0,2\pi)$ with zero initial velocity using the exact spectral propagator at $T=0.75$. Training resolution was 64, speed support was $[0.8,1.2]$, spectral decay was in $[1.5,2.5]$, and the maximum training mode was 6.
+
+\subsection*{Public cavity-flow task and directional splits}
+We used the interpolated $64\times64$ lid-driven cavity-flow subset of CFDBench,\cite{luo2023cfdbench} comprising 158 simulation cases: 50 boundary-condition cases, 84 fluid-property cases, and 24 geometry cases. Defining $\widetilde u=u/U$ and $\widetilde v=v/U$, each example predicted the nondimensional velocity field one time step ($\Delta t=0.1$ s) ahead,
+\begin{equation}
+(\widehat{\widetilde u}_{t+\Delta t},\widehat{\widetilde v}_{t+\Delta t})
+=\mathcal{G}_{\theta}\!\left(\widetilde u_t,\,\widetilde v_t,\,m,\,z(p)\right),
+\end{equation}
+where $U$ is lid speed, $m$ is the fluid mask, and $z(p)$ contains five log-transformed, training-standardized case parameters. We removed pairs after the nondimensional frame-to-frame velocity change fell below $10^{-3}$ and uniformly retained at most 24 pairs per case, preventing long trajectories from dominating. Cases, rather than frames, were split throughout. The official seeded 80/10/10 split contained 126/16/16 train/development/test cases.
+
+Directional splits used the scalar coordinates
+\begin{equation}
+q_{\mathrm{bc}}=U,\qquad
+q_{\mathrm{prop}}=\log_{10}(\mathrm{Re}),\quad
+\mathrm{Re}=\frac{\rho U H}{\mu},\qquad
+q_{\mathrm{geo}}=\left|\log_2(H/W)\right|.
+\end{equation}
+For each family, the 20th--80th percentile interval defined training support; 20\% of cases within that interval formed development data and cases at or outside its boundary formed the test set. Distance was the nearest-endpoint distance divided by support width, using the same piecewise definition as $\delta_{\mathrm{lin}}$. The resulting train/development/test case counts were 24/6/20 for boundary conditions, 40/10/34 for properties, and 12/3/9 for geometry. The split and optimization protocol was frozen before training.
+
+\subsection*{Frozen-checkpoint autoregressive rollout}
+After completing the one-step matrix, we documented a post-hoc rollout amendment and evaluated all 51 selected checkpoints without retraining or reselection. For nondimensional velocity state $y_t=(\widetilde u_t,\widetilde v_t)$, each prediction replaced the two dynamic input channels at the next step, while the mask and standardized case parameters remained fixed:
+\begin{equation}
+\widehat y_{t}^{(0)}=y_t,\qquad
+\widehat y_{t}^{(h)}
+=\mathcal{G}_{\theta}\!\left(\widehat y_{t}^{(h-1)},m,z(p)\right),
+\quad h=1,\ldots,10.
+\end{equation}
+Targets were loaded from consecutive raw frames rather than from adjacent rows of the uniformly subsampled one-step arrays. Rollout starts were restricted to frame indices already selected in the corresponding test set. If $\tau_c$ is the final target frame before the first pair excluded by the $10^{-3}$ steady-state criterion, the common start cohort for case $c$ was
+\begin{equation}
+\mathcal{S}^{(10)}_c=
+\left\{s\in\mathcal{P}_c:s+10\leq\tau_c\right\},
+\end{equation}
+where $\mathcal{P}_c$ is the set of prepared one-step test starts. The same $\mathcal{S}^{(10)}_c$ was used at every horizon, so H1--H10 comparisons did not change observations with horizon. Errors were averaged across starts within case and then equally across eligible cases. The retained cohorts contained 10/16 official, 17/20 boundary, 17/34 property, and 9/9 geometry cases. Because this restriction changes the cohort, rollout H1 was reported separately from complete-test one-step error. We additionally recorded normalized velocity divergence, the fraction of cases with finite predictions, and the seed-level H10/H1 error ratio; no rollout outcome affected a checkpoint or one-step result.
+
+\subsection*{Models and optimization}
+The U-Net used two encoder stages, a bottleneck, two interpolating decoder stages with skip connections, GELU activations, and width 24. The FNO lifted inputs and spatial coordinates to width 24, applied four spectral-plus-local blocks, and projected to the target field. The common profile used 10 Fourier modes; the frequency-support intervention used 20 so that all prescribed training cutoffs were representable. DeepONet used multilayer perceptron branch and coordinate trunk networks with an inner-product readout.\cite{ronneberger2015unet,li2021fno,lu2021deeponet}
+
+The public CFD comparison additionally included F-FNO and MgNO. F-FNO replaced each multidimensional spectral convolution with axis-factorized Fourier transforms and pointwise feed-forward residual updates.\cite{tran2023factorized} MgNO used learnable multigrid V-cycles with smoothing, restriction, coarse correction, prolongation, and a local pointwise branch.\cite{he2024mgno} All public-task models used width 16; spectral models used 12 modes per axis.
+
+Models were optimized with Adam at learning rate $10^{-3}$, batch size 16, and interpolation validation only. The common profile ran up to 100 epochs with a minimum of 50 and patience 50. Darcy practical-best settings were selected without out-of-support data: U-Net used width 24 and up to 200 epochs; FNO used width 32, 12 modes, and up to 300 epochs. No out-of-support evaluation point was used for hyperparameter selection.
+
+Public-task models used AdamW, batch size 4, initial learning rate $10^{-3}$, cosine decay, and mean squared field loss for at most 120 epochs. Development relative $L_2$ selected the checkpoint after a minimum of 40 epochs with patience 25. The same optimization profile and seeds 0, 1, and 2 were used for all five official-split models and all four directional models; no test case was used for selection. The original directional matrix contained FNO, F-FNO, and MgNO. After inspecting that matrix, we documented a baseline-completion amendment and added U-Net with unchanged data, optimization, checkpoint selection, and outcomes; no U-Net directional result was available when the amendment was specified.
+
+\subsection*{Directional and support-width interventions}
+Directional wave datasets varied either speed or spectral decay while holding the other coordinate at its training-support midpoint. Directional Poisson datasets varied either reaction or aspect ratio analogously. The total sample count, condition counts, architectures, and seeds were unchanged. Controlled evaluation varied only the named test coordinate.
+
+The frozen wave support-width study fixed $N=96$, $M=8$, three seeds, 100 epochs, width 24, and 20 FNO modes. Speed supports were $[0.9,1.1]$, $[0.8,1.2]$, and $[0.6,1.4]$, evaluated at 11 speeds from 0.4 to 2.0. Frequency supports used maximum training modes 6, 9, 12, and 18, evaluated at cutoffs 3, 6, 9, 12, 15, 18, and 24. All 42 models completed on CUDA.
+
+\subsection*{Outcomes and statistical analysis}
+For prediction $\hat{y}$ and reference $y$, the primary outcome was
+\begin{equation}
+e_{\mathrm{rel}}(\hat{y},y)=
+\frac{\|\hat{y}-y\|_2}{\|y\|_2+10^{-12}}.
+\end{equation}
+For the public task, frame errors were first averaged within each simulation case and cases were then weighted equally,
+\begin{equation}
+\bar e_{\mathrm{case}}=
+\frac{1}{|\mathcal{C}|}\sum_{c\in\mathcal{C}}
+\frac{1}{T_c}\sum_{t=1}^{T_c} e_{\mathrm{rel}}(\hat y_{c,t},y_{c,t}),
+\end{equation}
+so neither trajectory length nor frame count changed a case's contribution.
+For system-specific discrete PDE operator $\mathcal{R}$ and source or reference scale $\mathcal{S}$, normalized physical inconsistency was recorded as
+\begin{equation}
+\rho_{\mathrm{PDE}}=
+\frac{\|\mathcal{R}(\hat{y};a)\|_2}{\|\mathcal{S}(a)\|_2+10^{-12}}.
+\end{equation}
+Non-finite solver or model outputs were recorded separately. The visualization-only success indicator was
+\begin{equation}
+S(\delta)=\mathbf{1}\!\left[
+\frac{e_{\mathrm{OOD}}(\delta)}{e_{\mathrm{ID}}}\leq2,
+\ \rho_{\mathrm{PDE}}(\delta)\leq0.1,
+\ \text{numerically stable}
+\right],
+\end{equation}
+and the prospective directional boundary was
+\begin{equation}
+\delta_c=\max\left\{\delta:\widehat{\Pr}\!\left(S(\delta)=1\right)\geq0.8\right\}.
+\end{equation}
+Continuous outcomes, rather than this thresholded summary, determined the conclusions.
+
+Each plotted center is the mean over three independently trained seeds, with 12 fixed evaluation samples per seed-level point; dispersion is reported across seeds. For public directional curves, the three seeds were first averaged for each held-out case and case means were grouped into four distance-quantile bins; error bars show standard errors across cases within a bin, while faint points retain individual case means. Spearman correlation summarizes the unbinned distance--error ordering. Rollout curves show three-seed means and min--max envelopes; endpoint values are mean $\pm$ SD across seeds. We used descriptive effect sizes and retained all seeds, null results, and contradictory orderings. No hypothesis test or significance threshold was used. Audit scripts verified row counts, finite values, required grid coverage, and seed completeness. Software tests covered physical solvers, datasets, metrics, architectures, and support design.
+
+\section*{RESOURCE AVAILABILITY}
+\subsection*{Lead contact}
+Requests for further information and resources should be directed to and will be fulfilled by the lead contact, Xiaoping Zhou (zhouxiaoping@bucea.edu.cn).
+\subsection*{Materials availability}
+This study did not generate new physical materials.
+\subsection*{Data and code availability}
+\begin{itemize}
+\item Processed seed-level and aggregate data underlying the reported figures are publicly available at \url{https://github.com/adubusi/generalization-is-directional}.
+\item Source code, frozen configurations, protocol files, audit scripts, and tests are available in the same repository. A versioned archival DOI will be added when the manuscript is accepted.
+\item Additional information needed to reproduce the analyses is available from the lead contact upon request.
+\end{itemize}
+
+\section*{ACKNOWLEDGMENTS}
+The authors thank all members of the lab for their support.
+
+\section*{AUTHOR CONTRIBUTIONS}
+D.L.: Data curation, Methodology, Writing -- original draft, Writing -- review \& editing. X.Z.: Methodology, Supervision, Writing -- review \& editing. Y.L.: Methodology.
+
+\section*{DECLARATION OF INTERESTS}
+The authors declare no competing interests.
+
+\section*{DECLARATION OF GENERATIVE AI AND\\AI-ASSISTED TECHNOLOGIES}
+During preparation of this work, the authors used OpenAI Codex solely for language polishing. The manuscript draft, scientific content, analyses, and all figures were prepared by the authors. The authors reviewed and edited the polished text and take full responsibility for the content of the publication.
+
+\section*{SUPPLEMENTAL INFORMATION INDEX}
+\begin{description}
+\item[Data S1.] Seed-level and aggregate regime-map results, public CFDBench one-step and rollout results, audit reports, and the wave modal probe.
+\item[Code S1.] Dataset generators, solvers, models, training, one-step and rollout evaluation scripts, and tests.
+\item[Document S1.] Frozen protocols, claim-to-control matrix, and experiment notes.
+\end{description}
+
+\newpage
+\section*{MAIN FIGURE TITLES AND LEGENDS}
+
+\noindent\includegraphics[width=\linewidth]{figures/four_system_axis_specificity.pdf}
+\subsection*{Figure 1. Neural-operator generalization is specific to system and shift axis}
+Relative $L_2$ error is shown as evaluation conditions move away from the recorded training support for Burgers, Darcy, reaction--Poisson, and wave systems. Columns separate physical-parameter, input/geometry, and resolution shifts. Curves show means over three independently trained seeds at $M=8$; uncertainty bands denote seed dispersion. U-Net and FNO rankings reverse across axes. In particular, FNO transfers across wave and Burgers resolution while failing under parameter and initial-spectrum shifts. Distances are standardized within each axis and are not compared across systems.
+
+\newpage
+\noindent\includegraphics[width=\linewidth]{figures/directional_alignment.pdf}
+\subsection*{Figure 2. Aligned training moves parameter frontiers}
+Models were trained at fixed $N=96$ while diversity was assigned to one of two coordinates. Wave training varied speed or spectrum; Poisson training varied reaction or geometry. Evaluation varied one named axis while holding other generator coordinates fixed. Axis-aligned training strongly lowers far parameter-shift error for both architectures, whereas spectrum-directed training without new modes does not repair the wave initial-condition shift. Curves show three-seed means; bands show seed dispersion.
+
+\newpage
+\noindent\includegraphics[width=\linewidth]{figures/wave_phase_mechanism.pdf}
+\subsection*{Figure 3. Wave extrapolation has separate phase and spectral failures}
+Learned modal responses are compared with the exact gain $\cos(ckT)$. The probe contains 9,504 model--speed--mode points. Errors increase outside the trained phase response and beyond maximum training mode 6. A single phase-distance coordinate gives only modest pooled log-error correlations (0.173 for U-Net and 0.267 for FNO), showing that phase, modal weight, and frequency support are jointly required.
+
+\newpage
+\noindent\includegraphics[width=\linewidth]{figures/directional_diversity_count.pdf}
+\subsection*{Figure 4. More in-support conditions do not reliably reduce far-shift error}
+Maximum-shift error is compared for $M=4,8,16$ distinct conditions at fixed total sample count $N=96$. Increasing $M$ reduces repeats per condition and leaves the support endpoints unchanged. Across directional wave and Poisson tests, the far-out-of-support frontier is generally flat or non-monotone. Points and bands summarize three independently trained seeds.
+
+\newpage
+\noindent\includegraphics[width=\linewidth]{figures/wave_support_width.pdf}
+\subsection*{Figure 5. Wider support is useful only through a compatible representation}
+Left panels compare narrow, baseline, and wide wave-speed supports. Widening speed support improves far-endpoint error for both U-Net and FNO, although baseline and wide supports are not strictly ordered at every condition. Right panels vary maximum training mode from 6 to 18. At test cutoff 24, FNO improves 4.23-fold while U-Net remains unchanged. All conditions use $N=96$, $M=8$, identical training budgets, and three seeds. Lines show seed means and bands show seed dispersion.
+
+\newpage
+\noindent\includegraphics[width=\linewidth]{figures/cfdbench_public_benchmark.pdf}
+\subsection*{Figure 6. Public cavity flow reproduces directional degradation and ranking reversals}
+Panel A reports the official case split for five baselines; bars show means and error bars show SD over three independently trained seeds. Panels B--D hold out boundary-condition, property/Reynolds, or geometry cases outside the corresponding training support and use logarithmic error axes. Faint points are case-level errors averaged over seeds. Lines group cases into four support-distance quantile bins and error bars show SEM across cases. Error increases with distance for all four operators, but the ranking depends on shift direction: U-Net leads the boundary and geometry averages yet displays severe seed-dependent property failure, where MgNO leads. Distances are normalized within each axis and are not comparable across panels.
+
+\newpage
+\noindent\includegraphics[width=\linewidth]{figures/cfdbench_rollout.pdf}
+\subsection*{Figure 7. Directional rankings evolve across autoregressive horizon}
+Every frozen public-task checkpoint was rolled out autoregressively for ten 0.1-s steps. Panels show the official split and three directional protocols. Lines are case-balanced relative $L_2$ error averaged over three training seeds; shaded regions are seed min--max envelopes and vertical axes are logarithmic. H1--H10 use an identical horizon-10-eligible cohort within each protocol. U-Net remains best on the official and geometry cohorts, FNO overtakes U-Net under boundary shift, and the property cohort exhibits strong error amplification and seed sensitivity. The eligible cohorts retain 10/16 official, 17/20 boundary, 17/34 property, and 9/9 geometry cases; complete-test one-step results remain those in Table~\ref{tab:cfdbench}.
+
+\newpage
+\bibliography{references}
+\end{document}

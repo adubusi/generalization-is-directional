@@ -1,0 +1,21 @@
+{
+  "study_id": "gpd-pilot-v0.1",
+  "systems": ["burgers_1d", "darcy_2d", "poisson_geometry_2d", "wave_1d"],
+  "models": ["unet", "fno", "deeponet"],
+  "condition_diversity": [4, 8, 16],
+  "samples_per_training_set": 96,
+  "seeds": [0, 1, 2],
+  "shift_levels": [0.0, 0.25, 0.5, 1.0, 2.0],
+  "evaluation_axes": {
+    "burgers_1d": ["parameter", "initial_condition", "resolution"],
+    "darcy_2d": ["parameter", "boundary_condition", "resolution"],
+    "poisson_geometry_2d": ["parameter", "geometry", "resolution"],
+    "wave_1d": ["parameter", "initial_condition", "resolution"]
+  },
+  "success_rule": {
+    "max_ood_to_id_error_ratio": 2.0,
+    "max_normalized_physics_residual": 0.1,
+    "require_numerical_stability": true,
+    "target_success_probability": 0.8
+  }
+}

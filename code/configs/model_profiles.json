@@ -1,0 +1,24 @@
+{
+  "darcy_practical_best_v1": {
+    "selection_data": "darcy_m8_s0",
+    "selection_metric": "interpolation_validation_relative_l2",
+    "ood_results_used_for_selection": false,
+    "unet": {
+      "width": 24,
+      "learning_rate": 0.001,
+      "max_epochs": 200,
+      "min_epochs": 100,
+      "patience": 40
+    },
+    "fno": {
+      "width": 32,
+      "modes": 12,
+      "learning_rate": 0.001,
+      "max_epochs": 300,
+      "min_epochs": 150,
+      "patience": 60
+    },
+    "frozen_reason": "Best interpolation validation error among four prespecified candidates; no OOD result was used."
+  }
+}
+

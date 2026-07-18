@@ -1,0 +1,13 @@
+{
+  "expected_runs": 51,
+  "observed_runs": 51,
+  "expected_evaluation_files": 102,
+  "missing": [],
+  "all_case_predictions_finite": true,
+  "protocol_run_counts": {
+    "official": 15,
+    "directional_bc": 12,
+    "directional_prop": 12,
+    "directional_geo": 12
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "frozen_on": "2026-07-17",
+  "amended_on": "2026-07-18",
+  "amendment": "Add U-Net to all directional protocols using unchanged splits and optimization to close the official-versus-directional ranking comparison.",
+  "source": "CFDBench interpolated cavity-flow subset",
+  "source_url": "https://huggingface.co/datasets/chen-yingfa/CFDBench",
+  "archive_sha256": "30DB3E7DB825FE30B5D762F397387FA349B862E5AA6407661D08A65810E223D0",
+  "task": {
+    "prediction": "one-step autoregressive velocity prediction",
+    "delta_time_seconds": 0.1,
+    "resolution": [64, 64],
+    "output_channels": ["u", "v"],
+    "nondimensionalization": "divide velocities by per-case lid speed",
+    "max_pairs_per_case": 24,
+    "stable_state_diff": 0.001
+  },
+  "official_protocol": {
+    "case_order": ["prop", "bc", "geo"],
+    "seed": 0,
+    "split": [0.8, 0.1, 0.1]
+  },
+  "directional_protocol": {
+    "training_support_quantiles": [0.2, 0.8],
+    "validation_fraction_within_support": 0.2,
+    "seed": 0,
+    "coordinates": {
+      "bc": "vel_top",
+      "prop": "log10(Re), Re = density * vel_top * height / viscosity",
+      "geo": "abs(log2(height / width))"
+    },
+    "distance": "distance to nearest training-support endpoint divided by support width"
+  },
+  "models": ["unet", "fno", "deeponet", "ffno", "mgno"],
+  "directional_models": ["unet", "fno", "ffno", "mgno"],
+  "seeds": [0, 1, 2],
+  "optimization": {
+    "epochs": 120,
+    "min_epochs": 40,
+    "patience": 25,
+    "batch_size": 4,
+    "learning_rate": 0.001,
+    "width": 16,
+    "modes": 12,
+    "selection_metric": "development mean relative L2"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "dataset_prefixes": 39,
+  "verified_artifact_checksums": 117,
+  "checkpoints": 42,
+  "checkpoint_metadata": 42,
+  "cuda_training_runs": 42,
+  "seed_evaluation_rows": 366,
+  "aggregate_rows": 122,
+  "minimum_stable_fraction": 1.0,
+  "status": "complete"
+}

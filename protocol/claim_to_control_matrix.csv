@@ -1,0 +1,5 @@
+claim_id,claim_family,minimum_interventions,strong_interventions,primary_confounds
+C1,structural_alignment,I1_or_I2_plus_predictive_relevance,I1_and_I2_plus_causal_intervention,"shortcut cues; architectural bias; correlational alignment"
+C2,unseen_physics_generalization,I4,multiple_I4_axes_plus_interpolation_baseline,"random-split interpolation; mixed seen/unseen evaluation"
+C3,embedded_physics_benefit,I3,multiseed_I3_across_domains,"capacity; parameter count; training-budget differences"
+C4,physical_discovery,I1_and_I2_and_I4_and_I5,independent_replication_and_external_validation,"hard-coded tautology; rediscovery of supplied formula; leakage"

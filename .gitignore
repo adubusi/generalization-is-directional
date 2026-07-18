@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+d/
+g/
+
+# Generated data, training artifacts, and checkpoints
+data/public/
+data/prepared/
+data/generated/
+results/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# LaTeX intermediates and rendered QA
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+tmp/
+output/
+
+# Local submission-package helpers not needed for code reproduction
+article-template.tex
+PACKAGE_README.md
+SUBMISSION_CHECKLIST.md
+
+# Editors and operating systems
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

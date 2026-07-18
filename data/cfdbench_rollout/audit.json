@@ -1,0 +1,9 @@
+{
+  "expected_checkpoints": 51,
+  "observed_checkpoints": 51,
+  "seed_horizon_rows": 510,
+  "all_metrics_finite": true,
+  "missing": [],
+  "invalid": [],
+  "common_cohort_warning": "Rollout H1 and H10 use the same horizon-10-eligible starts; full-test H1 is reported separately and must not be compared as if cohorts were identical."
+}
